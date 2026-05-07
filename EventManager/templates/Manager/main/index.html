@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpaceDrawermain</title>
+    <link rel="stylesheet" href="{% static 'Manager/css/main/style.css' %}">
+
+</head>
+<body>
+    <header class="main-header">
+        <div class="logo">SpaceDrawer</div>
+        <ul class="nav-list">
+            <li><a href="#events">События</a></li>
+            <li><a href="#about">О нас</a></li>
+            <li><a href="#contact">Контакты</a></li>
+        </ul>
+        <div class="user-actions">
+    {% if user_name %}
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <a href="{% url '3d_editor' %}" style="background-color: #10b981; color: white;">3D Редактор</a>
+            <a href="{% url 'my_scenes' %}" style="background-color: #667eea; color: white;">Мои сцены</a>
+            <span style="color: #fbbf24;">Добро пожаловать, {{ user_name }}</span>
+            <form method="post" action="{% url 'logout' %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" style="background-color: #ef4444; color: white; border: none; padding: 0.5rem 1rem; border-radius: 30px; cursor: pointer;">Выйти</button>
+            </form>
+        </div>
+    {% else %}
+        <a href="{% url 'login' %}">Войти</a>
+        <a href="{% url 'register' %}">Регистрация</a>
+    {% endif %}
+</div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Добро пожаловать в SpaceDrawer</h1>
+                 <p>Ваш идеальный помощник в организации мероприятий. Создавайте, управляйте и отслеживайте заявки легко и быстро.</p>
+                <a href="#events" class="cta-button">Начать сейчас</a>
+            </div>
+        </section>
+
+        <section id="events" class="features">
+            <h2>Что мы предлагаем?</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon"></div>
+                    <h3>Управление заявками</h3>
+                    <p>Создавайте и отслеживайте статус заявок на мероприятия в реальном времени.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">👥</div>
+                    <h3>Командная работа</h3>
+                    <p>Назначайте ответственных, распределяйте роли и работайте эффективно.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"></div>
+                    <h3>Аналитика и отчеты</h3>
+                    <p>Получайте детальную статистику по всем мероприятиям и заявкам.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"></div>
+                    <h3>Мгновенные уведомления</h3>
+                    <p>Будьте в курсе всех изменений статуса ваших заявок.</p>
+                </div>
+                    <div class="feature-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                        <div class="feature-icon"></div>
+                        <h3>3D Планировщик</h3>
+                        <p>Визуально спланируйте рассадку гостей, расставьте декор и создайте 3D сцену вашего мероприятия.</p>
+                        {% if user_name %}
+                            <a href="{% url '3d_editor' %}" class="cta-button" style="display: inline-block; margin-top: 15px; background: white; color: #667eea;">Открыть 3D редактор</a>
+                        {% else %}
+                            <a href="{% url 'login' %}" class="cta-button" style="display: inline-block; margin-top: 15px; background: white; color: #667eea;">Войдите чтобы использовать</a>
+                        {% endif %}
+                </div>
+            </div>
+        </section>
+
+        <section id="about" class="about">
+            <h2>О нас</h2>
+        </section>
+
+        <section id="contact" class="contact">
+            <h2>Свяжитесь с нами</h2>
+            <div class="contact-info">
+                <div class="contact-item">aaaaaa@a.ru</div>
+                <div class="contact-item">+7 (000) 111-00-00</div>
+                <div class="contact-item">г. Красноярск</div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <p></p>
+    </footer>
+</body>
+</html>

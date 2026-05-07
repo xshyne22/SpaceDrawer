@@ -1,0 +1,301 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои сцены - SpaceDrawer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+        }
+        
+        .back-btn {
+            background: #fbbf24;
+            color: #1a202c;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        
+        .back-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .scenes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .scene-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            transition: transform 0.3s;
+        }
+        
+        .scene-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.15);
+        }
+        
+        .scene-card h3 {
+            color: #fbbf24;
+            margin-bottom: 10px;
+        }
+        
+        .scene-type {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 12px;
+            margin: 10px 0;
+        }
+        
+        .scene-date {
+            font-size: 12px;
+            color: #ccc;
+            margin-top: 10px;
+        }
+        
+        .scene-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .scene-actions button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        
+        .scene-actions button:hover {
+            opacity: 0.8;
+        }
+        
+        .load-btn {
+            background: #10b981;
+            color: white;
+        }
+        
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+        }
+        
+        .empty-state h2 {
+            margin-bottom: 20px;
+        }
+        
+        .create-btn {
+            background: #fbbf24;
+            color: #1a202c;
+            padding: 12px 30px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 20px;
+        }
+        
+        .loader {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid #fbbf24;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 50px auto;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-name {
+            color: #fbbf24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Мои 3D сцены</h1>
+            <div class="user-info">
+                {% if user_name %}
+                    <span class="user-name">Добро пожаловать, {{ user_name }}!</span>
+                {% endif %}
+                <a href="{% url '3d_editor' %}" class="back-btn">← Назад в редактор</a>
+            </div>
+        </div>
+        
+        <div id="scenes-container">
+            <div class="loader"></div>
+        </div>
+    </div>
+
+    <script>
+        async function loadScenes() {
+            try {
+                const response = await fetch('/api/load-scenes/');
+                const data = await response.json();
+                
+                const container = document.getElementById('scenes-container');
+                
+                if (data.success && data.scenes && data.scenes.length > 0) {
+                    container.innerHTML = `
+                        <div class="scenes-grid">
+                            ${data.scenes.map(scene => `
+                                <div class="scene-card" data-id="${scene.id}">
+                                    <h3>${escapeHtml(scene.name)}</h3>
+                                    <div class="scene-type">${getEventTypeName(scene.type)}</div>
+                                    <div class="scene-date">${scene.created_at}</div>
+                                    <div class="scene-date">Объектов: ${scene.scene_data.length}</div>
+                                    <div class="scene-actions">
+                                        <button class="load-btn" onclick="loadScene(${scene.id})">Загрузить</button>
+                                        <button class="delete-btn" onclick="deleteScene(${scene.id})">Удалить</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div style="text-align: center; margin-top: 30px;">
+                            <a href="{% url '3d_editor' %}" class="create-btn">Создать новую сцену</a>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <h2>У вас пока нет сохраненных сцен</h2>
+                            <p>Создайте свою первую 3D сцену в редакторе!</p>
+                            <a href="{% url '3d_editor' %}" class="create-btn">Создать сцену</a>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading scenes:', error);
+                document.getElementById('scenes-container').innerHTML = `
+                    <div class="empty-state">
+                        <h2>шибка загрузки</h2>
+                        <p>Не удалось загрузить ваши сцены. Попробуйте позже.</p>
+                        <a href="{% url '3d_editor' %}" class="create-btn">Перейти в редактор</a>
+                    </div>
+                `;
+            }
+        }
+        
+        function getEventTypeName(type) {
+            const types = {
+                'wedding': ' Свадьба',
+                'concert': 'Концерт',
+                'conference': 'Конференция',
+                'banquet': 'Банкет',
+                'exhibition': 'Выставка'
+            };
+            return types[type] || type;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        async function loadScene(sceneId) {
+            if (confirm('Загрузить эту сцену в редактор?')) {
+                window.location.href = `/3d-editor/?load=${sceneId}`;
+            }
+        }
+        
+        async function deleteScene(sceneId) {
+            if (confirm('Удалить эту сцену навсегда?')) {
+                try {
+                    const response = await fetch(`/api/delete-scene/${sceneId}/`, {
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        alert('Сцена удалена');
+                        loadScenes();
+                    } else {
+                        alert('Ошибка при удалении');
+                    }
+                } catch (error) {
+                    console.error('Delete error:', error);
+                    alert('Ошибка при удалении');
+                }
+            }
+        }
+        
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        loadScenes();
+    </script>
+</body>
+</html>

@@ -1,0 +1,993 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D Планировщик мероприятий SpaceDrawer</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .toolbar {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(30, 30, 40, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: white;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.2);
+            pointer-events: auto;
+            max-width: 80%;
+        }
+        
+        .tool-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+        
+        .tool-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+        
+        .tool-btn.active {
+            background: #fbbf24;
+            color: #1a202c;
+        }
+        
+        .exit-btn {
+            background: #ef4444 !important;
+        }
+        
+        .exit-btn:hover {
+            background: #dc2626 !important;
+        }
+        
+        .save-btn {
+            background: #10b981 !important;
+        }
+        
+        .save-btn:hover {
+            background: #059669 !important;
+        }
+
+        .event-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(30, 30, 40, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            color: white;
+            z-index: 1000;
+            width: 280px;
+            border: 1px solid rgba(255,255,255,0.2);
+            pointer-events: auto;
+        }
+        
+        .event-panel h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            text-align: center;
+        }
+        
+        .event-select {
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        
+        .load-event-btn {
+            width: 100%;
+            padding: 8px;
+            background: #fbbf24;
+            color: #1a202c;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        
+        .load-event-btn:hover {
+            background: #f59e0b;
+        }
+
+        .room-panel {
+            position: fixed;
+            top: 280px;
+            right: 20px;
+            background: rgba(30, 30, 40, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            color: white;
+            z-index: 1000;
+            width: 280px;
+            border: 1px solid rgba(255,255,255,0.2);
+            pointer-events: auto;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        
+        .room-panel h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            text-align: center;
+        }
+        
+        .room-control {
+            margin-bottom: 12px;
+        }
+        
+        .room-control label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #ccc;
+        }
+        
+        .room-control input {
+            width: 100%;
+            padding: 6px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .room-control input[type="range"] {
+            cursor: pointer;
+        }
+        
+        .color-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .color-input input {
+            flex: 1;
+        }
+        
+        .color-preview {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 2px solid white;
+        }
+
+        .objects-panel {
+            position: fixed;
+            right: 20px;
+            top: 640px;
+            background: rgba(30, 30, 40, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            color: white;
+            z-index: 1000;
+            width: 280px;
+            border: 1px solid rgba(255,255,255,0.2);
+            pointer-events: auto;
+            max-height: 230px;
+            overflow-y: auto;
+        }
+        
+        .objects-panel h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            text-align: center;
+        }
+        
+        .object-item {
+            background: rgba(255,255,255,0.1);
+            margin: 6px 0;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: grab;
+            text-align: center;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        
+        .object-item:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateX(-5px);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: #2d3748;
+            padding: 25px;
+            border-radius: 15px;
+            width: 350px;
+            color: white;
+        }
+        
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: none;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .modal-buttons button {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .mode-info {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 15px;
+            border-radius: 8px;
+            color: white;
+            font-size: 12px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        
+        @media (max-width: 768px) {
+            .toolbar { font-size: 10px; padding: 8px 12px; max-width: 70%; }
+            .tool-btn { padding: 4px 8px; font-size: 10px; }
+            .event-panel, .room-panel, .objects-panel { width: 250px; }
+            .room-panel { top: 260px; max-height: 300px; }
+            .objects-panel { top: 620px; }
+        }
+    </style>
+</head>
+<body>
+    <input type="hidden" id="load-scene-id" value="{{ load_scene_id|default:'' }}">
+
+    <div class="toolbar">
+        <span style="margin-right: 5px;">Режим:</span>
+        <button class="tool-btn" id="mode-translate">Перемещать</button>
+        <button class="tool-btn" id="mode-rotate">Вращать</button>
+        <button class="tool-btn" id="mode-scale">Масштаб</button>
+        <button class="tool-btn" id="delete-selected">Удалить</button>
+        <button class="tool-btn save-btn" id="save-scene-btn">Сохранить сцену</button>
+        <button class="tool-btn" id="load-scenes-btn">Мои сцены</button>
+        <button class="tool-btn" id="clear-scene">Очистить</button>
+        <button class="tool-btn exit-btn" id="exit-editor">Выйти</button>
+    </div>
+
+    <div class="event-panel">
+        <h3>Тип мероприятия</h3>
+        <select id="event-type" class="event-select">
+            <option value="wedding">Свадьба</option>
+            <option value="concert">Концерт</option>
+            <option value="conference">Конференция</option>
+            <option value="banquet">Банкет</option>
+            <option value="exhibition">Выставка</option>
+        </select>
+        <button class="load-event-btn" id="load-event">Загрузить сцену</button>
+    </div>
+
+    <div class="room-panel">
+        <h3>Редактирование помещения</h3>
+        <div class="room-control">
+            <label>Длина комнаты (X): <span id="room-width-val">14</span> м</label>
+            <input type="range" id="room-width" min="6" max="24" step="0.5" value="14">
+        </div>
+        <div class="room-control">
+            <label>Ширина комнаты (Z): <span id="room-depth-val">12</span> м</label>
+            <input type="range" id="room-depth" min="6" max="20" step="0.5" value="12">
+        </div>
+        <div class="room-control">
+            <label>⬆Высота стен: <span id="room-height-val">4.5</span> м</label>
+            <input type="range" id="room-height" min="2.5" max="8" step="0.1" value="4.5">
+        </div>
+        <div class="room-control">
+            <label>Цвет стен</label>
+            <div class="color-input">
+                <input type="color" id="wall-color" value="#ffccdd">
+                <div class="color-preview" id="wall-preview" style="background: #ffccdd;"></div>
+            </div>
+        </div>
+        <div class="room-control">
+            <label>Цвет пола</label>
+            <div class="color-input">
+                <input type="color" id="floor-color" value="#ffaa99">
+                <div class="color-preview" id="floor-preview" style="background: #ffaa99;"></div>
+            </div>
+        </div>
+        <button class="load-event-btn" id="apply-room-changes" style="margin-top: 10px;">Применить изменения</button>
+    </div>
+
+    <div class="objects-panel">
+        <h3>Добавить объект</h3>
+        <div class="object-item" data-type="chair">Стул</div>
+        <div class="object-item" data-type="table">Стол</div>
+        <div class="object-item" data-type="flower">Цветок</div>
+        <div class="object-item" data-type="balloon">Шар</div>
+        <div class="object-item" data-type="speaker">Колонка</div>
+        <div class="object-item" data-type="podium">Сцена/Подиум</div>
+        <div class="object-item" data-type="projector">Проектор</div>
+    </div>
+
+    <div id="save-modal" class="modal">
+        <div class="modal-content">
+            <h3>Сохранить сцену</h3>
+            <input type="text" id="scene-name" placeholder="Название сцены" value="Моя сцена">
+            <div class="modal-buttons">
+                <button id="confirm-save" style="background: #10b981; color: white;">Сохранить</button>
+                <button id="cancel-save" style="background: #ef4444; color: white;">Отмена</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mode-info" id="mode-info">Режим: Перемещение</div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { TransformControls } from 'three/addons/controls/TransformControls.js';
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a2a);
+        scene.fog = new THREE.FogExp2(0x0a0a2a, 0.008);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(15, 8, 18);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        const orbitControls = new OrbitControls(camera, renderer.domElement);
+        orbitControls.enableDamping = true;
+        orbitControls.dampingFactor = 0.05;
+        orbitControls.screenSpacePanning = true;
+
+        const transformControls = new TransformControls(camera, renderer.domElement);
+        transformControls.addEventListener('dragging-changed', (event) => {
+            orbitControls.enabled = !event.value;
+        });
+        scene.add(transformControls);
+
+        let currentMode = 'translate';
+        let selectedObject = null;
+        let draggableObjects = [];
+        let currentEventType = 'wedding';
+        let wallsGroup = null;
+        let floorMesh = null;
+        
+        let currentRoom = {
+            width: 14,
+            depth: 12,
+            height: 4.5,
+            wallColor: 0xffccdd,
+            floorColor: 0xffaa99
+        };
+
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(5, 10, 7);
+        dirLight.castShadow = true;
+        dirLight.receiveShadow = true;
+        scene.add(dirLight);
+        
+        const fillLight = new THREE.PointLight(0x4466cc, 0.4);
+        fillLight.position.set(0, 3, 0);
+        scene.add(fillLight);
+        
+        const backLight = new THREE.PointLight(0xffaa66, 0.3);
+        backLight.position.set(0, 2, -5);
+        scene.add(backLight);
+
+        function createObject(type, x = 0, z = 0, rotationY = 0) {
+            let obj;
+            switch(type) {
+                case 'chair':
+                    obj = new THREE.Group();
+                    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.7), new THREE.MeshStandardMaterial({ color: 0x8B4513 }));
+                    seat.position.y = 0.4;
+                    seat.castShadow = true;
+                    obj.add(seat);
+                    const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.1), new THREE.MeshStandardMaterial({ color: 0xA0522D }));
+                    back.position.set(0, 0.65, -0.35);
+                    back.castShadow = true;
+                    obj.add(back);
+                    obj.position.set(x, 0, z);
+                    obj.rotation.y = rotationY;
+                    break;
+                    
+                case 'table':
+                    obj = new THREE.Group();
+                    const top = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 1.2), new THREE.MeshStandardMaterial({ color: 0xCD853F }));
+                    top.position.y = 0.6;
+                    top.castShadow = true;
+                    obj.add(top);
+                    obj.position.set(x, 0, z);
+                    obj.rotation.y = rotationY;
+                    break;
+                    
+                case 'podium':
+                    obj = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.3, 1.8), new THREE.MeshStandardMaterial({ color: 0x8B6914, metalness: 0.3 }));
+                    obj.position.set(x, 0.15, z);
+                    obj.castShadow = true;
+                    obj.rotation.y = rotationY;
+                    break;
+                    
+                case 'speaker':
+                    obj = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 0.5), new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.7 }));
+                    obj.position.set(x, 0.45, z);
+                    obj.castShadow = true;
+                    obj.rotation.y = rotationY;
+                    break;
+                    
+                case 'flower':
+                    obj = new THREE.Group();
+                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.4), new THREE.MeshStandardMaterial({ color: 0x228B22 }));
+                    stem.position.y = 0.2;
+                    obj.add(stem);
+                    const flowerTop = new THREE.Mesh(new THREE.SphereGeometry(0.12), new THREE.MeshStandardMaterial({ color: 0xFF69B4 }));
+                    flowerTop.position.y = 0.45;
+                    obj.add(flowerTop);
+                    obj.position.set(x, 0, z);
+                    obj.rotation.y = rotationY;
+                    break;
+                    
+                case 'balloon':
+                    obj = new THREE.Mesh(new THREE.SphereGeometry(0.35, 32, 32), new THREE.MeshStandardMaterial({ color: 0xFF3333 }));
+                    obj.position.set(x, 0.35, z);
+                    obj.castShadow = true;
+                    obj.rotation.y = rotationY;
+                    break;
+                    
+                case 'projector':
+                    obj = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.6), new THREE.MeshStandardMaterial({ color: 0x666666, metalness: 0.8 }));
+                    obj.position.set(x, 0.5, z);
+                    obj.castShadow = true;
+                    obj.rotation.y = rotationY;
+                    break;
+                    
+                default:
+                    obj = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x88aaff }));
+                    obj.position.set(x, 0.3, z);
+                    obj.rotation.y = rotationY;
+            }
+            obj.userData = { type: type, name: type };
+            return obj;
+        }
+
+        function clearScene() {
+            draggableObjects.forEach(obj => scene.remove(obj));
+            draggableObjects = [];
+            if (selectedObject) {
+                transformControls.detach();
+                selectedObject = null;
+            }
+        }
+
+        function createRoom(width, depth, height, wallColor, floorColor) {
+            if (wallsGroup) scene.remove(wallsGroup);
+            
+            wallsGroup = new THREE.Group();
+            
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(width, depth),
+                new THREE.MeshStandardMaterial({ color: floorColor, roughness: 0.7, metalness: 0.1, side: THREE.DoubleSide })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0;
+            floor.receiveShadow = true;
+            wallsGroup.add(floor);
+            floorMesh = floor;
+            
+            const wallMaterial = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.5 });
+            
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.2), wallMaterial);
+            backWall.position.set(0, height/2, -depth/2);
+            backWall.receiveShadow = true;
+            wallsGroup.add(backWall);
+            
+            const frontWall = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.2), wallMaterial);
+            frontWall.position.set(0, height/2, depth/2);
+            frontWall.receiveShadow = true;
+            wallsGroup.add(frontWall);
+            
+            const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, height, depth), wallMaterial);
+            leftWall.position.set(-width/2, height/2, 0);
+            leftWall.receiveShadow = true;
+            wallsGroup.add(leftWall);
+            
+            const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, height, depth), wallMaterial);
+            rightWall.position.set(width/2, height/2, 0);
+            rightWall.receiveShadow = true;
+            wallsGroup.add(rightWall);
+            
+            const ceiling = new THREE.Mesh(
+                new THREE.PlaneGeometry(width, depth),
+                new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, side: THREE.DoubleSide })
+            );
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.y = height;
+            wallsGroup.add(ceiling);
+            
+            scene.add(wallsGroup);
+        }
+        
+        function applyRoomChanges() {
+            createRoom(currentRoom.width, currentRoom.depth, currentRoom.height, currentRoom.wallColor, currentRoom.floorColor);
+            const maxDim = Math.max(currentRoom.width, currentRoom.depth);
+            camera.position.set(maxDim * 0.8, currentRoom.height * 1.2, maxDim * 1.2);
+            camera.lookAt(0, currentRoom.height * 0.3, 0);
+            orbitControls.target.set(0, currentRoom.height * 0.3, 0);
+            orbitControls.update();
+        }
+
+        const presetScenes = {
+            wedding: {
+                room: { width: 14, depth: 12, height: 4.5, wallColor: 0xffccdd, floorColor: 0xffaa99 },
+                objects: [
+                    { type: 'podium', x: 0, z: -4, rot: 0 },
+                    { type: 'table', x: -2.5, z: 1, rot: 0 }, { type: 'table', x: 2.5, z: 1, rot: 0 },
+                    { type: 'table', x: -2.5, z: 3.5, rot: 0 }, { type: 'table', x: 2.5, z: 3.5, rot: 0 },
+                    { type: 'chair', x: -2.5, z: 0.2, rot: 0 }, { type: 'chair', x: -1.5, z: 0.2, rot: 0 },
+                    { type: 'chair', x: 2.5, z: 0.2, rot: 0 }, { type: 'chair', x: 3.5, z: 0.2, rot: 0 },
+                    { type: 'flower', x: 0, z: 5, rot: 0 }, { type: 'flower', x: -4, z: -3, rot: 0 }, { type: 'flower', x: 4, z: -3, rot: 0 },
+                    { type: 'balloon', x: -2, z: -4.5, rot: 0 }, { type: 'balloon', x: 0, z: -4.8, rot: 0 }, { type: 'balloon', x: 2, z: -4.5, rot: 0 }
+                ]
+            },
+            concert: {
+                room: { width: 18, depth: 14, height: 5.5, wallColor: 0x334455, floorColor: 0x224466 },
+                objects: [
+                    { type: 'podium', x: 0, z: -5, rot: 0 },
+                    { type: 'speaker', x: -3, z: -4, rot: 0 }, { type: 'speaker', x: 3, z: -4, rot: 0 },
+                    { type: 'speaker', x: -5, z: 0, rot: 0 }, { type: 'speaker', x: 5, z: 0, rot: 0 },
+                    { type: 'chair', x: -3, z: 1, rot: 0 }, { type: 'chair', x: -2, z: 1, rot: 0 }, { type: 'chair', x: -1, z: 1, rot: 0 },
+                    { type: 'chair', x: 0, z: 1, rot: 0 }, { type: 'chair', x: 1, z: 1, rot: 0 }, { type: 'chair', x: 2, z: 1, rot: 0 }, { type: 'chair', x: 3, z: 1, rot: 0 },
+                    { type: 'balloon', x: -4, z: -5.5, rot: 0 }, { type: 'balloon', x: 0, z: -5.8, rot: 0 }, { type: 'balloon', x: 4, z: -5.5, rot: 0 }
+                ]
+            },
+            conference: {
+                room: { width: 15, depth: 12, height: 4, wallColor: 0x88aacc, floorColor: 0x6699aa },
+                objects: [
+                    { type: 'table', x: 0, z: 0, rot: 0 },
+                    { type: 'chair', x: -2, z: -1, rot: 0 }, { type: 'chair', x: -1, z: -1, rot: 0 }, { type: 'chair', x: 0, z: -1, rot: 0 },
+                    { type: 'chair', x: 1, z: -1, rot: 0 }, { type: 'chair', x: 2, z: -1, rot: 0 },
+                    { type: 'projector', x: 0, z: -4.5, rot: 0 },
+                    { type: 'speaker', x: -4, z: -3, rot: 0 }, { type: 'speaker', x: 4, z: -3, rot: 0 }
+                ]
+            },
+            banquet: {
+                room: { width: 14, depth: 12, height: 4, wallColor: 0xccaa88, floorColor: 0xddbb99 },
+                objects: [
+                    { type: 'table', x: -3, z: -1.5, rot: 0 }, { type: 'table', x: 0, z: -1.5, rot: 0 }, { type: 'table', x: 3, z: -1.5, rot: 0 },
+                    { type: 'table', x: -3, z: 2, rot: 0 }, { type: 'table', x: 0, z: 2, rot: 0 }, { type: 'table', x: 3, z: 2, rot: 0 },
+                    { type: 'chair', x: -3, z: -2.3, rot: 0 }, { type: 'chair', x: 0, z: -2.3, rot: 0 }, { type: 'chair', x: 3, z: -2.3, rot: 0 },
+                    { type: 'chair', x: -3, z: 2.8, rot: 0 }, { type: 'chair', x: 0, z: 2.8, rot: 0 }, { type: 'chair', x: 3, z: 2.8, rot: 0 }
+                ]
+            },
+            exhibition: {
+                room: { width: 20, depth: 15, height: 5, wallColor: 0xaaaaff, floorColor: 0xccccdd },
+                objects: [
+                    { type: 'table', x: -5, z: -3, rot: 0 }, { type: 'table', x: 0, z: -3, rot: 0 }, { type: 'table', x: 5, z: -3, rot: 0 },
+                    { type: 'table', x: -5, z: 1.5, rot: 0 }, { type: 'table', x: 0, z: 1.5, rot: 0 }, { type: 'table', x: 5, z: 1.5, rot: 0 },
+                    { type: 'table', x: -5, z: 5.5, rot: 0 }, { type: 'table', x: 0, z: 5.5, rot: 0 }, { type: 'table', x: 5, z: 5.5, rot: 0 },
+                    { type: 'flower', x: -7, z: -4, rot: 0 }, { type: 'flower', x: 7, z: -4, rot: 0 }
+                ]
+            }
+        };
+
+        function loadPresetScene(eventType) {
+            clearScene();
+            const sceneConfig = presetScenes[eventType];
+            if (!sceneConfig) return;
+            
+            currentRoom = { ...sceneConfig.room };
+            
+            createRoom(currentRoom.width, currentRoom.depth, currentRoom.height, currentRoom.wallColor, currentRoom.floorColor);
+            
+            sceneConfig.objects.forEach(obj => {
+                const newObj = createObject(obj.type, obj.x, obj.z, obj.rot || 0);
+                scene.add(newObj);
+                draggableObjects.push(newObj);
+            });
+
+            document.getElementById('room-width').value = currentRoom.width;
+            document.getElementById('room-depth').value = currentRoom.depth;
+            document.getElementById('room-height').value = currentRoom.height;
+            document.getElementById('room-width-val').textContent = currentRoom.width;
+            document.getElementById('room-depth-val').textContent = currentRoom.depth;
+            document.getElementById('room-height-val').textContent = currentRoom.height;
+            
+            const wallColorHex = '#' + currentRoom.wallColor.toString(16).padStart(6, '0');
+            const floorColorHex = '#' + currentRoom.floorColor.toString(16).padStart(6, '0');
+            document.getElementById('wall-color').value = wallColorHex;
+            document.getElementById('floor-color').value = floorColorHex;
+            document.getElementById('wall-preview').style.background = wallColorHex;
+            document.getElementById('floor-preview').style.background = floorColorHex;
+            
+            const maxDim = Math.max(currentRoom.width, currentRoom.depth);
+            camera.position.set(maxDim * 0.8, currentRoom.height * 1.2, maxDim * 1.2);
+            camera.lookAt(0, currentRoom.height * 0.3, 0);
+            orbitControls.target.set(0, currentRoom.height * 0.3, 0);
+            orbitControls.update();
+            
+            currentEventType = eventType;
+        }
+
+        async function loadSceneFromDatabase(sceneId) {
+            try {
+                const response = await fetch(`/api/load-scene/${sceneId}/`);
+                const data = await response.json();
+                
+                if (data.success && data.scene) {
+                    const sceneData = data.scene;
+                    
+                    clearScene();
+
+                    if (sceneData.room_data) {
+                        currentRoom = {
+                            width: sceneData.room_data.width || 14,
+                            depth: sceneData.room_data.depth || 12,
+                            height: sceneData.room_data.height || 4.5,
+                            wallColor: sceneData.room_data.wallColor || 0xffccdd,
+                            floorColor: sceneData.room_data.floorColor || 0xffaa99
+                        };
+                        
+                        document.getElementById('room-width').value = currentRoom.width;
+                        document.getElementById('room-depth').value = currentRoom.depth;
+                        document.getElementById('room-height').value = currentRoom.height;
+                        document.getElementById('room-width-val').textContent = currentRoom.width;
+                        document.getElementById('room-depth-val').textContent = currentRoom.depth;
+                        document.getElementById('room-height-val').textContent = currentRoom.height;
+                        
+                        const wallColorHex = '#' + currentRoom.wallColor.toString(16).padStart(6, '0');
+                        const floorColorHex = '#' + currentRoom.floorColor.toString(16).padStart(6, '0');
+                        document.getElementById('wall-color').value = wallColorHex;
+                        document.getElementById('floor-color').value = floorColorHex;
+                        document.getElementById('wall-preview').style.background = wallColorHex;
+                        document.getElementById('floor-preview').style.background = floorColorHex;
+                        
+                        createRoom(currentRoom.width, currentRoom.depth, currentRoom.height, currentRoom.wallColor, currentRoom.floorColor);
+                    }
+
+                    if (sceneData.scene_data && sceneData.scene_data.length > 0) {
+                        sceneData.scene_data.forEach(objData => {
+                            const newObj = createObject(
+                                objData.type, 
+                                objData.position.x, 
+                                objData.position.z,
+                                objData.rotation ? objData.rotation.y : 0
+                            );
+                            if (objData.position.y) newObj.position.y = objData.position.y;
+                            if (objData.rotation) {
+                                newObj.rotation.x = objData.rotation.x || 0;
+                                newObj.rotation.y = objData.rotation.y || 0;
+                                newObj.rotation.z = objData.rotation.z || 0;
+                            }
+                            scene.add(newObj);
+                            draggableObjects.push(newObj);
+                        });
+                    }
+                    
+                    const maxDim = Math.max(currentRoom.width, currentRoom.depth);
+                    camera.position.set(maxDim * 0.8, currentRoom.height * 1.2, maxDim * 1.2);
+                    camera.lookAt(0, currentRoom.height * 0.3, 0);
+                    orbitControls.target.set(0, currentRoom.height * 0.3, 0);
+                    orbitControls.update();
+                    
+                    currentEventType = sceneData.type || 'wedding';
+                    document.getElementById('event-type').value = currentEventType;
+                    
+                    alert(`Сцена "${sceneData.name}" загружена`);
+                } else {
+                    loadPresetScene('wedding');
+                }
+            } catch (error) {
+                console.error('Error loading scene:', error);
+                loadPresetScene('wedding');
+            }
+        }
+
+        function selectObject(obj) {
+            if (selectedObject) {
+                if (selectedObject.children) {
+                    selectedObject.children.forEach(child => {
+                        if (child.material) child.material.emissiveIntensity = 0;
+                    });
+                } else if (selectedObject.material) {
+                    selectedObject.material.emissiveIntensity = 0;
+                }
+            }
+            
+            selectedObject = obj;
+            
+            if (selectedObject) {
+                if (selectedObject.children) {
+                    selectedObject.children.forEach(child => {
+                        if (child.material) child.material.emissiveIntensity = 0.3;
+                    });
+                } else if (selectedObject.material) {
+                    selectedObject.material.emissiveIntensity = 0.3;
+                }
+                transformControls.detach();
+                transformControls.attach(selectedObject);
+                transformControls.setMode(currentMode);
+            } else {
+                transformControls.detach();
+            }
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        
+        renderer.domElement.addEventListener('click', (event) => {
+            if (event.target.closest('.toolbar') || event.target.closest('.objects-panel') || 
+                event.target.closest('.event-panel') || event.target.closest('.room-panel')) return;
+            
+            mouse.x = (event.clientX / renderer.domElement.clientWidth) * 2 - 1;
+            mouse.y = -(event.clientY / renderer.domElement.clientHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(draggableObjects, true);
+            
+            if (intersects.length > 0) {
+                let hitObject = intersects[0].object;
+                while (hitObject.parent && !draggableObjects.includes(hitObject)) {
+                    hitObject = hitObject.parent;
+                }
+                if (draggableObjects.includes(hitObject)) {
+                    selectObject(hitObject);
+                }
+            } else {
+                selectObject(null);
+            }
+        });
+
+        document.querySelectorAll('.object-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const type = item.dataset.type;
+                const x = (Math.random() - 0.5) * (currentRoom.width - 2);
+                const z = (Math.random() - 0.5) * (currentRoom.depth - 2);
+                const newObj = createObject(type, x, z, 0);
+                scene.add(newObj);
+                draggableObjects.push(newObj);
+                selectObject(newObj);
+            });
+        });
+
+        function setMode(mode) {
+            currentMode = mode;
+            transformControls.setMode(mode);
+            const modeNames = { translate: 'Перемещение', rotate: 'Вращение', scale: 'Масштаб' };
+            document.getElementById('mode-info').textContent = `🎮 Режим: ${modeNames[mode]}`;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`mode-${mode}`).classList.add('active');
+        }
+        
+        document.getElementById('mode-translate').addEventListener('click', () => setMode('translate'));
+        document.getElementById('mode-rotate').addEventListener('click', () => setMode('rotate'));
+        document.getElementById('mode-scale').addEventListener('click', () => setMode('scale'));
+        
+        document.getElementById('delete-selected').addEventListener('click', () => {
+            if (selectedObject) {
+                const index = draggableObjects.indexOf(selectedObject);
+                if (index !== -1) draggableObjects.splice(index, 1);
+                scene.remove(selectedObject);
+                selectObject(null);
+            }
+        });
+        
+        document.getElementById('clear-scene').addEventListener('click', () => {
+            if (confirm('Очистить всю сцену?')) {
+                clearScene();
+                createRoom(currentRoom.width, currentRoom.depth, currentRoom.height, currentRoom.wallColor, currentRoom.floorColor);
+            }
+        });
+
+        const modal = document.getElementById('save-modal');
+        const saveBtn = document.getElementById('save-scene-btn');
+        const confirmSave = document.getElementById('confirm-save');
+        const cancelSave = document.getElementById('cancel-save');
+        
+        saveBtn.addEventListener('click', () => {
+            modal.style.display = 'flex';
+            document.getElementById('scene-name').value = `${currentEventType}_${new Date().toLocaleString()}`;
+        });
+        
+        cancelSave.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+        
+        confirmSave.addEventListener('click', async () => {
+            const sceneName = document.getElementById('scene-name').value;
+            const sceneData = draggableObjects.map(obj => ({
+                type: obj.userData.type,
+                position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
+                rotation: { x: obj.rotation.x, y: obj.rotation.y, z: obj.rotation.z },
+                scale: { x: obj.scale.x, y: obj.scale.y, z: obj.scale.z }
+            }));
+            
+            const roomData = {
+                width: currentRoom.width,
+                depth: currentRoom.depth,
+                height: currentRoom.height,
+                wallColor: currentRoom.wallColor,
+                floorColor: currentRoom.floorColor
+            };
+            
+            try {
+                const response = await fetch('/api/save-scene/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        scene_name: sceneName,
+                        scene_type: currentEventType,
+                        scene_data: sceneData,
+                        room_data: roomData
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    alert('Сцена успешно сохранена!');
+                    modal.style.display = 'none';
+                } else {
+                    alert('Ошибка сохранения: ' + (result.error || 'Неизвестная ошибка'));
+                }
+            } catch (error) {
+                console.error('Save error:', error);
+                alert('Ошибка при сохранении сцены');
+            }
+        });
+        
+        document.getElementById('load-scenes-btn').addEventListener('click', () => {
+            window.location.href = '/my-scenes/';
+        });
+        
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        document.getElementById('room-width').addEventListener('input', (e) => {
+            document.getElementById('room-width-val').textContent = e.target.value;
+            currentRoom.width = parseFloat(e.target.value);
+        });
+        document.getElementById('room-depth').addEventListener('input', (e) => {
+            document.getElementById('room-depth-val').textContent = e.target.value;
+            currentRoom.depth = parseFloat(e.target.value);
+        });
+        document.getElementById('room-height').addEventListener('input', (e) => {
+            document.getElementById('room-height-val').textContent = e.target.value;
+            currentRoom.height = parseFloat(e.target.value);
+        });
+        document.getElementById('wall-color').addEventListener('input', (e) => {
+            document.getElementById('wall-preview').style.background = e.target.value;
+            currentRoom.wallColor = parseInt(e.target.value.slice(1), 16);
+        });
+        document.getElementById('floor-color').addEventListener('input', (e) => {
+            document.getElementById('floor-preview').style.background = e.target.value;
+            currentRoom.floorColor = parseInt(e.target.value.slice(1), 16);
+        });
+        document.getElementById('apply-room-changes').addEventListener('click', applyRoomChanges);
+        document.getElementById('load-event').addEventListener('click', () => {
+            const eventType = document.getElementById('event-type').value;
+            if (confirm(`Загрузить сцену для "${eventType}"?`)) {
+                loadPresetScene(eventType);
+            }
+        });
+
+        function exitToMainMenu() {
+            if (draggableObjects.length > 0) {
+                if (confirm('Выйти без сохранения?')) {
+                    window.location.href = '/';
+                }
+            } else {
+                window.location.href = '/';
+            }
+        }
+        
+        document.getElementById('exit-editor').onclick = (e) => {
+            e.stopPropagation();
+            exitToMainMenu();
+            return false;
+        };
+
+        const loadSceneId = document.getElementById('load-scene-id').value;
+        if (loadSceneId && loadSceneId !== '') {
+            loadSceneFromDatabase(parseInt(loadSceneId));
+        } else {
+            loadPresetScene('wedding');
+        }
+        
+        setMode('translate');
+
+        function animate() {
+            requestAnimationFrame(animate);
+            orbitControls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        console.log('3D редактор загружен');
+    </script>
+</body>
+</html>
